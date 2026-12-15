@@ -1,0 +1,21 @@
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+crash.log
+
+# AWS credentials
+.aws/
+credentials
+*.pem
+
+# Environment secrets
+.env
+.env.*
+
+# Logs
+*.log
+
+# IDE
+.vscode/
