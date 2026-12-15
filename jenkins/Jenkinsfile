@@ -1,0 +1,74 @@
+
+pipeline {
+    agent any
+
+    environment {
+        APP_NAME = 'devsecops-webapp'
+        IMAGE_TAG = "build-${BUILD_NUMBER}"
+        CONTAINER_NAME = 'devsecops-test'
+    }
+
+    stages {
+
+        stage('Checkout') {
+            steps {
+                echo 'Checking out GitHub source code'
+                checkout scm
+            }
+        }
+
+        stage('Check Files') {
+            steps {
+                sh '''
+                    echo "Checking project files"
+                    ls -la
+                    ls -la app
+                    test -f app/Dockerfile
+                    test -f app/index.html
+                '''
+            }
+        }
+
+        stage('Docker Build') {
+            steps {
+                sh '''
+                    docker build \
+                      -t ${APP_NAME}:${IMAGE_TAG} \
+                      ./app
+                '''
+            }
+        }
+
+        stage('Docker Image Test') {
+            steps {
+                sh '''
+                    docker run -d \
+                      --name ${CONTAINER_NAME} \
+                      -p 127.0.0.1:18080:80 \
+                      ${APP_NAME}:${IMAGE_TAG}
+
+                    sleep 3
+
+                    curl --fail http://127.0.0.1:18080/
+                '''
+            }
+        }
+
+    }
+
+    post {
+        always {
+            sh '''
+                docker rm -f ${CONTAINER_NAME} || true
+            '''
+        }
+
+        success {
+            echo 'SUCCESS: Docker build and application test completed!'
+        }
+
+        failure {
+            echo 'FAILED: Check Jenkins Console Output.'
+        }
+    }
+}
